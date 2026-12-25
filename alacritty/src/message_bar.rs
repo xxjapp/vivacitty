@@ -68,8 +68,12 @@ impl Message {
                 // Attempt to wrap on word boundaries.
                 let mut new_line = String::new();
                 if let Some(index) = line.rfind(char::is_whitespace).filter(|_| !is_whitespace) {
-                    let split = line.split_off(index + 1);
-                    line.pop();
+                    // Drop the whole separator, which may be multi-byte and wide.
+                    let mut split = line.split_off(index);
+                    split.remove(0);
+                    if split.starts_with(WIDE_CHAR_SPACER) {
+                        split.remove(0);
+                    }
                     new_line = split;
                 }
 
@@ -410,6 +414,28 @@ mod tests {
             message_buffer.push(Message::new(text.into(), MessageType::Error));
             let lines = message_buffer.message().unwrap().text(&size);
             assert_layout(&lines, cols, text);
+        }
+    }
+
+    #[test]
+    fn wrap_on_multibyte_whitespace() {
+        crate::string::set_test_cell_widths();
+
+        // Ideographic space (wide) and no-break space (narrow) as word boundaries.
+        for text in [
+            "[ERROR] Config error: cell_widths: invalid range \"①\u{3000}a②\", expected \
+             \"U+XXXX-U+YYYY\"; ignoring entry",
+            "[ERROR] Config error: cell_widths: invalid range \"①\u{a0}a②\", expected \
+             \"U+XXXX-U+YYYY\"; ignoring entry",
+        ] {
+            for cols in 10..80 {
+                let size = SizeInfo::new(cols as f32, 100., 1., 1., 0., 0., false);
+                let mut message_buffer = MessageBuffer::default();
+                message_buffer.push(Message::new(text.into(), MessageType::Error));
+                let lines = message_buffer.message().unwrap().text(&size);
+                assert!(lines.iter().all(|line| !line.contains(WIDE_CHAR_SPACER)));
+                assert_layout(&lines, cols, text);
+            }
         }
     }
 
