@@ -71,8 +71,8 @@ fn migrate_config<'a>(
         None => return Err("missing file extension".to_string()),
     };
 
-    // Handle legacy YAML files.
-    if suffix == "yml" {
+    // Handle legacy YAML files, with the same extensions the config loader accepts.
+    if suffix == "yml" || suffix == "yaml" {
         let new_path = yaml::migrate(options, path, recursion_limit, prefix)?;
         return Ok(Migration::Yaml((path, new_path)));
     }
@@ -325,6 +325,33 @@ root_value = 3
         "#;
 
         assert_eq!(output, expected);
+    }
+
+    #[test]
+    fn migrate_yaml_extensions() {
+        let dir = std::env::temp_dir().join(format!("vivacitty migrate {}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+
+        for extension in ["yml", "yaml"] {
+            let path = dir.join(format!("vivacitty.{extension}"));
+            fs::write(&path, "font:\n  size: 13.0\n").unwrap();
+
+            let options = MigrateOptions {
+                config_file: Some(path.clone()),
+                dry_run: false,
+                skip_imports: false,
+                skip_renames: false,
+                silent: true,
+            };
+            let migration = migrate_config(&options, &path, 1).unwrap();
+            assert!(matches!(migration, Migration::Yaml(_)), "{extension}");
+
+            let toml = fs::read_to_string(dir.join("vivacitty.toml")).unwrap();
+            assert!(toml.contains("size = 13.0"), "{extension}: {toml}");
+            fs::remove_file(dir.join("vivacitty.toml")).unwrap();
+        }
+
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
