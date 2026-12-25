@@ -237,7 +237,7 @@ pub fn from_fd(
 
     // Setup shell environment.
     let window_id = window_id.to_string();
-    builder.env("ALACRITTY_WINDOW_ID", &window_id);
+    builder.env("VIVACITTY_WINDOW_ID", &window_id);
     builder.env("USER", user.user);
     builder.env("HOME", user.home);
     // Set Window ID for clients relying on X11 hacks.

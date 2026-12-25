@@ -1,4 +1,4 @@
-_alacritty() {
+_vivacitty() {
     local i cur prev opts cmd
     COMPREPLY=()
     if [[ "${BASH_VERSINFO[0]}" -ge 4 ]]; then
@@ -14,58 +14,58 @@ _alacritty() {
     do
         case "${cmd},${i}" in
             ",$1")
-                cmd="alacritty"
+                cmd="vivacitty"
                 ;;
-            alacritty,help)
-                cmd="alacritty__help"
+            vivacitty,help)
+                cmd="vivacitty__help"
                 ;;
-            alacritty,migrate)
-                cmd="alacritty__migrate"
+            vivacitty,migrate)
+                cmd="vivacitty__migrate"
                 ;;
-            alacritty,msg)
-                cmd="alacritty__msg"
+            vivacitty,msg)
+                cmd="vivacitty__msg"
                 ;;
-            alacritty__help,help)
-                cmd="alacritty__help__help"
+            vivacitty__help,help)
+                cmd="vivacitty__help__help"
                 ;;
-            alacritty__help,migrate)
-                cmd="alacritty__help__migrate"
+            vivacitty__help,migrate)
+                cmd="vivacitty__help__migrate"
                 ;;
-            alacritty__help,msg)
-                cmd="alacritty__help__msg"
+            vivacitty__help,msg)
+                cmd="vivacitty__help__msg"
                 ;;
-            alacritty__help__msg,config)
-                cmd="alacritty__help__msg__config"
+            vivacitty__help__msg,config)
+                cmd="vivacitty__help__msg__config"
                 ;;
-            alacritty__help__msg,create-window)
-                cmd="alacritty__help__msg__create__window"
+            vivacitty__help__msg,create-window)
+                cmd="vivacitty__help__msg__create__window"
                 ;;
-            alacritty__help__msg,get-config)
-                cmd="alacritty__help__msg__get__config"
+            vivacitty__help__msg,get-config)
+                cmd="vivacitty__help__msg__get__config"
                 ;;
-            alacritty__msg,config)
-                cmd="alacritty__msg__config"
+            vivacitty__msg,config)
+                cmd="vivacitty__msg__config"
                 ;;
-            alacritty__msg,create-window)
-                cmd="alacritty__msg__create__window"
+            vivacitty__msg,create-window)
+                cmd="vivacitty__msg__create__window"
                 ;;
-            alacritty__msg,get-config)
-                cmd="alacritty__msg__get__config"
+            vivacitty__msg,get-config)
+                cmd="vivacitty__msg__get__config"
                 ;;
-            alacritty__msg,help)
-                cmd="alacritty__msg__help"
+            vivacitty__msg,help)
+                cmd="vivacitty__msg__help"
                 ;;
-            alacritty__msg__help,config)
-                cmd="alacritty__msg__help__config"
+            vivacitty__msg__help,config)
+                cmd="vivacitty__msg__help__config"
                 ;;
-            alacritty__msg__help,create-window)
-                cmd="alacritty__msg__help__create__window"
+            vivacitty__msg__help,create-window)
+                cmd="vivacitty__msg__help__create__window"
                 ;;
-            alacritty__msg__help,get-config)
-                cmd="alacritty__msg__help__get__config"
+            vivacitty__msg__help,get-config)
+                cmd="vivacitty__msg__help__get__config"
                 ;;
-            alacritty__msg__help,help)
-                cmd="alacritty__msg__help__help"
+            vivacitty__msg__help,help)
+                cmd="vivacitty__msg__help__help"
                 ;;
             *)
                 ;;
@@ -73,7 +73,7 @@ _alacritty() {
     done
 
     case "${cmd}" in
-        alacritty)
+        vivacitty)
             opts="-q -v -e -T -o -h -V --print-events --ref-test --embed --config-file --socket --daemon --working-directory --hold --command --title --class --option --help --version msg migrate help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 1 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
@@ -164,7 +164,7 @@ _alacritty() {
             COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
             return 0
             ;;
-        alacritty__help)
+        vivacitty__help)
             opts="msg migrate help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
@@ -178,7 +178,7 @@ _alacritty() {
             COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
             return 0
             ;;
-        alacritty__help__help)
+        vivacitty__help__help)
             opts=""
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
@@ -192,7 +192,7 @@ _alacritty() {
             COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
             return 0
             ;;
-        alacritty__help__migrate)
+        vivacitty__help__migrate)
             opts=""
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
@@ -206,7 +206,7 @@ _alacritty() {
             COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
             return 0
             ;;
-        alacritty__help__msg)
+        vivacitty__help__msg)
             opts="create-window config get-config"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
@@ -220,7 +220,7 @@ _alacritty() {
             COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
             return 0
             ;;
-        alacritty__help__msg__config)
+        vivacitty__help__msg__config)
             opts=""
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
@@ -234,7 +234,7 @@ _alacritty() {
             COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
             return 0
             ;;
-        alacritty__help__msg__create__window)
+        vivacitty__help__msg__create__window)
             opts=""
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
@@ -248,7 +248,7 @@ _alacritty() {
             COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
             return 0
             ;;
-        alacritty__help__msg__get__config)
+        vivacitty__help__msg__get__config)
             opts=""
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
@@ -262,7 +262,7 @@ _alacritty() {
             COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
             return 0
             ;;
-        alacritty__migrate)
+        vivacitty__migrate)
             opts="-c -d -i -s -h --config-file --dry-run --skip-imports --skip-renames --silent --help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
@@ -306,7 +306,7 @@ _alacritty() {
             COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
             return 0
             ;;
-        alacritty__msg)
+        vivacitty__msg)
             opts="-s -h --socket --help create-window config get-config help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
@@ -350,7 +350,7 @@ _alacritty() {
             COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
             return 0
             ;;
-        alacritty__msg__config)
+        vivacitty__msg__config)
             opts="-w -r -h --window-id --reset --help <CONFIG_OPTIONS>..."
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
@@ -372,7 +372,7 @@ _alacritty() {
             COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
             return 0
             ;;
-        alacritty__msg__create__window)
+        vivacitty__msg__create__window)
             opts="-e -T -o -h --working-directory --hold --command --title --class --option --help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
@@ -429,7 +429,7 @@ _alacritty() {
             COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
             return 0
             ;;
-        alacritty__msg__get__config)
+        vivacitty__msg__get__config)
             opts="-w -h --window-id --help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
@@ -451,7 +451,7 @@ _alacritty() {
             COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
             return 0
             ;;
-        alacritty__msg__help)
+        vivacitty__msg__help)
             opts="create-window config get-config help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
@@ -465,7 +465,7 @@ _alacritty() {
             COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
             return 0
             ;;
-        alacritty__msg__help__config)
+        vivacitty__msg__help__config)
             opts=""
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
@@ -479,7 +479,7 @@ _alacritty() {
             COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
             return 0
             ;;
-        alacritty__msg__help__create__window)
+        vivacitty__msg__help__create__window)
             opts=""
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
@@ -493,7 +493,7 @@ _alacritty() {
             COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
             return 0
             ;;
-        alacritty__msg__help__get__config)
+        vivacitty__msg__help__get__config)
             opts=""
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
@@ -507,7 +507,7 @@ _alacritty() {
             COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
             return 0
             ;;
-        alacritty__msg__help__help)
+        vivacitty__msg__help__help)
             opts=""
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
@@ -525,7 +525,7 @@ _alacritty() {
 }
 
 if [[ "${BASH_VERSINFO[0]}" -eq 4 && "${BASH_VERSINFO[1]}" -ge 4 || "${BASH_VERSINFO[0]}" -gt 4 ]]; then
-    complete -F _alacritty -o nosort -o bashdefault -o default alacritty
+    complete -F _vivacitty -o nosort -o bashdefault -o default vivacitty
 else
-    complete -F _alacritty -o bashdefault -o default alacritty
+    complete -F _vivacitty -o bashdefault -o default vivacitty
 fi

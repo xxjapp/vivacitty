@@ -1,68 +1,61 @@
 <p align="center">
-    <img width="200" alt="Alacritty Logo" src="https://raw.githubusercontent.com/alacritty/alacritty/master/extra/logo/compat/alacritty-term%2Bscanlines.png">
+    <img width="200" alt="vivacitty Logo" src="extra/logo/vivacitty-term.svg">
 </p>
 
-<h1 align="center">Alacritty - A fast, cross-platform, OpenGL terminal emulator</h1>
+<h1 align="center">vivacitty - A fast, cross-platform, OpenGL terminal emulator</h1>
 
 <p align="center">
-  <img alt="Alacritty - A fast, cross-platform, OpenGL terminal emulator"
-       src="https://raw.githubusercontent.com/alacritty/alacritty/master/extra/promo/alacritty-readme.png">
+  <img alt="vivacitty - A fast, cross-platform, OpenGL terminal emulator"
+       src="extra/promo/vivacitty-readme.png">
 </p>
-
-## About vivacitty
-
-vivacitty is a personal fork of [Alacritty](https://github.com/alacritty/alacritty),
-tracking its `master` branch. Differences from upstream:
-
-- `terminal.cell_widths`: override the number of cells occupied by specific
-  characters, e.g. to draw `①②③` two cells wide without overlapping the next
-  character. See `alacritty(5)` for details.
-- On Windows, positioning around overridden characters relies on a recent
-  ConPTY: place `conpty.dll` and `OpenConsole.exe` from Microsoft's
-  [`Microsoft.Windows.Console.ConPTY`](https://www.nuget.org/packages/Microsoft.Windows.Console.ConPTY)
-  package next to the executable. The ConPTY shipped with Windows rewrites
-  cursor movement based on its own character widths.
-
-Everything below is upstream's README.
 
 ## About
 
-Alacritty is a modern terminal emulator that comes with sensible defaults, but
+vivacitty is a modern terminal emulator that comes with sensible defaults, but
 allows for extensive [configuration](#configuration). By integrating with other
 applications, rather than reimplementing their functionality, it manages to
 provide a flexible set of [features](./docs/features.md) with high performance.
 The supported platforms currently consist of BSD, Linux, macOS and Windows.
 
-The software is considered to be at a **beta** level of readiness; there are
-a few missing features and bugs to be fixed, but it is already used by many as
-a daily driver.
+vivacitty is a fork of [Alacritty](https://github.com/alacritty/alacritty) and
+tracks its `master` branch. It can be installed next to Alacritty.
 
-Precompiled binaries are available from the [GitHub releases page](https://github.com/alacritty/alacritty/releases).
-
-Join [`#alacritty`] on libera.chat if you have questions or looking for a quick help.
-
-[`#alacritty`]: https://web.libera.chat/gamja/?channels=#alacritty
+The software is considered to be at a **beta** level of readiness.
 
 ## Features
 
-You can find an overview over the features available in Alacritty [here](./docs/features.md).
-
-## Further information
-
-- [Announcing Alacritty, a GPU-Accelerated Terminal Emulator](https://jwilm.io/blog/announcing-alacritty/) January 6, 2017
-- [A talk about Alacritty at the Rust Meetup January 2017](https://www.youtube.com/watch?v=qHOdYO3WUTk) January 19, 2017
-- [Alacritty Lands Scrollback, Publishes Benchmarks](https://jwilm.io/blog/alacritty-lands-scrollback/) September 17, 2018
+You can find an overview over the features available in vivacitty
+[here](./docs/features.md). In addition, `terminal.cell_widths` overrides the
+number of cells occupied by specific characters, e.g. to draw `①②③` two cells
+wide without overlapping the next character.
 
 ## Installation
 
-Alacritty can be installed by using various package managers on Linux, BSD,
-macOS and Windows.
+There are no prebuilt binaries yet. Install the Rust compiler and the
+[dependencies](INSTALL.md#dependencies) for your platform, then build
+vivacitty from this repository:
 
-Prebuilt binaries for macOS and Windows can also be downloaded from the
-[GitHub releases page](https://github.com/alacritty/alacritty/releases).
+```sh
+git clone https://github.com/xxjapp/vivacitty.git
+cd vivacitty
+cargo build --release --locked
+```
 
-For everyone else, the detailed instructions to install Alacritty can be found
-[here](INSTALL.md).
+The executable is `target/release/vivacitty` (`target\release\vivacitty.exe`
+on Windows); copy it to a directory of your choice.
+
+The rest of [INSTALL.md](INSTALL.md) is written for Alacritty:
+`cargo install alacritty`, the desktop entry, the manual page and the shell
+completions there install Alacritty's files and would replace those of an
+Alacritty installed side by side. The [terminfo](INSTALL.md#terminfo) step
+still applies, since vivacitty uses `TERM=alacritty`. Shell completions for
+vivacitty are in [`extra/completions`](extra/completions).
+
+On Windows, positioning around characters overridden by `cell_widths` relies
+on a recent ConPTY: place `conpty.dll` and `OpenConsole.exe` from Microsoft's
+[`Microsoft.Windows.Console.ConPTY`](https://www.nuget.org/packages/Microsoft.Windows.Console.ConPTY)
+package next to the executable. The ConPTY shipped with Windows rewrites
+cursor movement based on its own character widths.
 
 ### Requirements
 
@@ -71,60 +64,49 @@ For everyone else, the detailed instructions to install Alacritty can be found
 
 ## Configuration
 
-You can find the documentation for Alacritty's configuration in `man 5
-alacritty`, or by looking at [the website] if you do not have the manpages
-installed.
+You can find the documentation for the configuration in `man 5 alacritty`, or
+by looking at [the website] if you do not have the manpages installed.
+`terminal.cell_widths` is documented only in
+[`extra/man/alacritty.5.scd`](extra/man/alacritty.5.scd).
 
 [the website]: https://alacritty.org/config-alacritty.html
 
-Alacritty doesn't create the config file for you, but it looks for one in the
+vivacitty doesn't create the config file for you, but it looks for one in the
 following locations:
 
-1. `$XDG_CONFIG_HOME/alacritty/alacritty.toml`
-2. `$XDG_CONFIG_HOME/alacritty.toml`
-3. `$HOME/.config/alacritty/alacritty.toml`
-4. `$HOME/.alacritty.toml`
-5. `/etc/alacritty/alacritty.toml`
+1. `$XDG_CONFIG_HOME/vivacitty/vivacitty.toml`
+2. `$XDG_CONFIG_HOME/vivacitty.toml`
+3. `$HOME/.config/vivacitty/vivacitty.toml`
+4. `$HOME/.vivacitty.toml`
+5. `/etc/vivacitty/vivacitty.toml`
 
 On Windows, the config file will be looked for in:
 
-* `%APPDATA%\alacritty\alacritty.toml`
+* `%APPDATA%\vivacitty\vivacitty.toml`
 
 ## Contributing
 
-A guideline about contributing to Alacritty can be found in the
-[`CONTRIBUTING.md`](CONTRIBUTING.md) file.
+Issues and pull requests are welcome. A guideline about contributing can be
+found in the [`CONTRIBUTING.md`](CONTRIBUTING.md) file.
 
 ## FAQ
 
 **_Is it really the fastest terminal emulator?_**
 
-Benchmarking terminal emulators is complicated. Alacritty uses
-[vtebench](https://github.com/alacritty/vtebench) to quantify terminal emulator
-throughput and manages to consistently score better than the competition using
-it. If you have found an example where this is not the case, please report a
-bug.
+Benchmarking terminal emulators is complicated. The terminal core and renderer
+are measured with [vtebench](https://github.com/alacritty/vtebench), which
+quantifies terminal emulator throughput.
 
 Other aspects like latency or framerate and frame consistency are more difficult
 to quantify. Some terminal emulators also intentionally slow down to save
 resources, which might be preferred by some users.
 
-If you have doubts about Alacritty's performance or usability, the best way to
+If you have doubts about vivacitty's performance or usability, the best way to
 quantify terminal emulators is always to test them with **your** specific
 usecases.
 
-**_Why isn't feature X implemented?_**
-
-Alacritty has many great features, but not every feature from every other
-terminal. This could be for a number of reasons, but sometimes it's just not a
-good fit for Alacritty. This means you won't find things like tabs or splits
-(which are best left to a window manager or [terminal multiplexer][tmux]) nor
-niceties like a GUI config editor.
-
-[tmux]: https://github.com/tmux/tmux
-
 ## License
 
-Alacritty is released under the [Apache License, Version 2.0].
+vivacitty is released under the [Apache License, Version 2.0].
 
-[Apache License, Version 2.0]: https://github.com/alacritty/alacritty/blob/master/LICENSE-APACHE
+[Apache License, Version 2.0]: LICENSE-APACHE

@@ -18,7 +18,10 @@ use crate::cli::{Options, SocketMessage};
 use crate::event::{Event, EventType};
 
 /// Environment variable name for the IPC socket path.
-const ALACRITTY_SOCKET_ENV: &str = "ALACRITTY_SOCKET";
+///
+/// vivacitty uses its own name, so that `alacritty msg` run in a vivacitty shell (or the other way
+/// around) does not reach the wrong program.
+const ALACRITTY_SOCKET_ENV: &str = "VIVACITTY_SOCKET";
 
 /// IPC socket listener.
 pub struct IpcListener {
@@ -38,10 +41,10 @@ impl IpcListener {
         let socket = UnixListener::bind(path)?;
         socket.set_nonblocking(true)?;
 
-        // Register socket path as environment variable for `alacritty msg`.
+        // Register socket path as environment variable for `vivacitty msg`.
         unsafe { env::set_var(ALACRITTY_SOCKET_ENV, path.as_os_str()) };
         if options.daemon {
-            println!("ALACRITTY_SOCKET={}; export ALACRITTY_SOCKET", path.display());
+            println!("{0}={1}; export {0}", ALACRITTY_SOCKET_ENV, path.display());
         }
 
         Ok(Self { event_proxy, socket, data: Default::default() })
@@ -222,13 +225,13 @@ fn find_socket(socket_path: Option<PathBuf>) -> IoResult<UnixStream> {
 #[cfg(not(target_os = "macos"))]
 pub fn socket_prefix() -> String {
     let display = env::var("WAYLAND_DISPLAY").or_else(|_| env::var("DISPLAY")).unwrap_or_default();
-    format!("Alacritty-{}", display.replace('/', "-"))
+    format!("vivacitty-{}", display.replace('/', "-"))
 }
 
 /// File prefix matching all available sockets.
 #[cfg(target_os = "macos")]
 pub fn socket_prefix() -> String {
-    String::from("Alacritty")
+    String::from("vivacitty")
 }
 
 /// IPC socket replies.

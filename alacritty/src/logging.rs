@@ -54,6 +54,7 @@ const ALLOWED_TARGETS: &[&str] = &[
     "alacritty_config_derive",
     "alacritty_terminal",
     "alacritty",
+    "vivacitty",
     "crossfont",
 ];
 
@@ -198,7 +199,7 @@ struct OnDemandLogFile {
 impl OnDemandLogFile {
     fn new() -> Self {
         let mut path = env::temp_dir();
-        path.push(format!("Alacritty-{}.log", process::id()));
+        path.push(format!("vivacitty-{}.log", process::id()));
 
         // Set log path as an environment variable.
         unsafe { env::set_var(ALACRITTY_LOG_ENV, path.as_os_str()) };
@@ -245,5 +246,19 @@ impl Write for OnDemandLogFile {
 
     fn flush(&mut self) -> Result<(), io::Error> {
         self.file()?.flush()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn own_crate_target_is_allowed() {
+        // Log targets default to the module path, whose root is the binary target name.
+        let own_crate = module_path!().split("::").next().unwrap();
+        assert_eq!(own_crate, "vivacitty");
+        assert!(is_allowed_target(Level::Error, own_crate));
+        assert!(is_allowed_target(Level::Info, own_crate));
     }
 }
