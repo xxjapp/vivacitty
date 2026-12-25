@@ -31,9 +31,25 @@ wide without overlapping the next character.
 
 ## Installation
 
-There are no prebuilt binaries yet. Build vivacitty from source following
-[INSTALL.md](INSTALL.md); the resulting executable is
-`target/release/vivacitty` (`vivacitty.exe` on Windows).
+There are no prebuilt binaries yet. Install the Rust compiler and the
+[dependencies](INSTALL.md#dependencies) for your platform, then build
+vivacitty from this repository:
+
+```sh
+git clone https://github.com/xxjapp/vivacitty.git
+cd vivacitty
+cargo build --release --locked
+```
+
+The executable is `target/release/vivacitty` (`target\release\vivacitty.exe`
+on Windows); copy it to a directory of your choice.
+
+The rest of [INSTALL.md](INSTALL.md) is written for Alacritty:
+`cargo install alacritty`, the desktop entry, the manual page and the shell
+completions there install Alacritty's files and would replace those of an
+Alacritty installed side by side. The [terminfo](INSTALL.md#terminfo) step
+still applies, since vivacitty uses `TERM=alacritty`. Shell completions for
+vivacitty are in [`extra/completions`](extra/completions).
 
 On Windows, positioning around characters overridden by `cell_widths` relies
 on a recent ConPTY: place `conpty.dll` and `OpenConsole.exe` from Microsoft's
