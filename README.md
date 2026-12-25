@@ -9,6 +9,22 @@
        src="https://raw.githubusercontent.com/alacritty/alacritty/master/extra/promo/alacritty-readme.png">
 </p>
 
+## About vivacitty
+
+vivacitty is a personal fork of [Alacritty](https://github.com/alacritty/alacritty),
+tracking its `master` branch. Differences from upstream:
+
+- `terminal.cell_widths`: override the number of cells occupied by specific
+  characters, e.g. to draw `①②③` two cells wide without overlapping the next
+  character. See `alacritty(5)` for details.
+- On Windows, positioning around overridden characters relies on a recent
+  ConPTY: place `conpty.dll` and `OpenConsole.exe` from Microsoft's
+  [`Microsoft.Windows.Console.ConPTY`](https://www.nuget.org/packages/Microsoft.Windows.Console.ConPTY)
+  package next to the executable. The ConPTY shipped with Windows rewrites
+  cursor movement based on its own character widths.
+
+Everything below is upstream's README.
+
 ## About
 
 Alacritty is a modern terminal emulator that comes with sensible defaults, but
