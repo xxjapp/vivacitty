@@ -5,8 +5,8 @@
 <h1 align="center">vivacitty - a fork of Alacritty</h1>
 
 <p align="center">
-  <img alt="Alacritty - A fast, cross-platform, OpenGL terminal emulator"
-       src="https://raw.githubusercontent.com/alacritty/alacritty/master/extra/promo/alacritty-readme.png">
+  <img alt="vivacitty - a fork of Alacritty"
+       src="extra/promo/vivacitty-readme.png">
 </p>
 
 ## About
