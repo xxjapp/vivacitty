@@ -91,7 +91,6 @@ usecases.
 
 ## License
 
-vivacitty is released under the [Apache License, Version 2.0]. The icon is a
-modified version of the Alacritty logo.
+vivacitty is released under the [Apache License, Version 2.0].
 
 [Apache License, Version 2.0]: LICENSE-APACHE
