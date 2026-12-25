@@ -1,8 +1,26 @@
 use std::cmp::Ordering;
 use std::iter::Skip;
 use std::str::Chars;
+use std::sync::RwLock;
 
-use unicode_width::UnicodeWidthChar;
+use alacritty_terminal::term::cell_width::CellWidths;
+
+/// Cell width overrides for text drawn outside of the terminal grid.
+///
+/// The terminal grid stores the width of each character when it is written, while text like the
+/// search bar, preedit or message bar is laid out and drawn on every frame. Both need to agree on
+/// the width of every character, so this mirrors `terminal.cell_widths` of the loaded config.
+static CELL_WIDTHS: RwLock<CellWidths> = RwLock::new(CellWidths::new());
+
+/// Update the cell width overrides used for text drawn outside of the terminal grid.
+pub fn set_cell_widths(widths: CellWidths) {
+    *CELL_WIDTHS.write().unwrap_or_else(|err| err.into_inner()) = widths;
+}
+
+/// Number of cells occupied by `c` in text drawn outside of the terminal grid.
+pub fn cell_width(c: char) -> Option<usize> {
+    CELL_WIDTHS.read().unwrap_or_else(|err| err.into_inner()).width(c)
+}
 
 /// The action performed by [`StrShortener`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -67,7 +85,7 @@ impl<'a> StrShortener<'a> {
         let mut iter = text.chars().rev().enumerate();
 
         while let Some((idx, ch)) = iter.next() {
-            let ch_width = ch.width().unwrap_or(1);
+            let ch_width = cell_width(ch).unwrap_or(1);
             current_len += ch_width;
 
             match current_len.cmp(&max_width) {
@@ -132,7 +150,7 @@ impl Iterator for StrShortener<'_> {
             },
             TextAction::Char => {
                 let ch = self.chars.next()?;
-                let ch_width = ch.width().unwrap_or(1);
+                let ch_width = cell_width(ch).unwrap_or(1);
 
                 // Advance width.
                 self.accumulated_len += ch_width;
@@ -310,6 +328,43 @@ mod tests {
         assert_eq!(
             "こ Jん に ち は P",
             &StrShortener::new(s, len, ShortenDirection::Right, None).collect::<String>()
+        );
+    }
+
+    /// Install the overrides used by the cell width tests.
+    ///
+    /// The table is global, so tests only use characters no other test depends on.
+    fn set_test_cell_widths() {
+        let mut widths = CellWidths::default();
+        widths.insert('①'..='①', 2);
+        widths.insert('汉'..='汉', 1);
+        set_cell_widths(widths);
+    }
+
+    #[test]
+    fn shortener_follows_cell_widths() {
+        set_test_cell_widths();
+
+        // A widened character is followed by a spacer, which the renderer skips.
+        assert_eq!(cell_width('①'), Some(2));
+        for direction in [ShortenDirection::Left, ShortenDirection::Right] {
+            assert_eq!(StrShortener::new("①a", 10, direction, None).collect::<String>(), "① a");
+        }
+
+        // A narrowed character has no spacer, so the following character is drawn.
+        assert_eq!(cell_width('汉'), Some(1));
+        for direction in [ShortenDirection::Left, ShortenDirection::Right] {
+            assert_eq!(StrShortener::new("汉a", 10, direction, None).collect::<String>(), "汉a");
+        }
+
+        // Shortening counts the configured width.
+        assert_eq!(
+            StrShortener::new("①ab", 3, ShortenDirection::Right, Some('.')).collect::<String>(),
+            "① ."
+        );
+        assert_eq!(
+            StrShortener::new("汉ab", 3, ShortenDirection::Right, Some('.')).collect::<String>(),
+            "汉ab"
         );
     }
 }

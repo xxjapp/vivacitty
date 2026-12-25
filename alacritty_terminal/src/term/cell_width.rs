@@ -18,6 +18,11 @@ pub struct CellWidths {
 }
 
 impl CellWidths {
+    /// Create an empty table.
+    pub const fn new() -> Self {
+        Self { ranges: Vec::new(), has_ascii: false }
+    }
+
     /// Override the width of all characters in `range`.
     ///
     /// Later calls take precedence over earlier ones for overlapping ranges.

@@ -10,7 +10,6 @@ use crossfont::Metrics;
 use glutin::context::{ContextApi, GlContext, PossiblyCurrentContext};
 use glutin::display::{GetGlDisplay, GlDisplay};
 use log::{LevelFilter, debug, info};
-use unicode_width::UnicodeWidthChar;
 
 use alacritty_terminal::index::Point;
 use alacritty_terminal::term::cell::Flags;
@@ -18,6 +17,7 @@ use alacritty_terminal::term::cell::Flags;
 use crate::config::debug::RendererPreference;
 use crate::display::SizeInfo;
 use crate::display::color::Rgb;
+use crate::string::cell_width;
 use crate::display::content::RenderableCell;
 use crate::gl;
 use crate::renderer::rects::{RectRenderer, RenderRect};
@@ -206,7 +206,7 @@ impl Renderer {
             let flags = if wide_char_spacer {
                 wide_char_spacer = false;
                 return None;
-            } else if character.width() == Some(2) {
+            } else if cell_width(character) == Some(2) {
                 // The spacer is always following the wide char.
                 wide_char_spacer = true;
                 Flags::WIDE_CHAR

@@ -162,6 +162,9 @@ pub fn reload(config_path: &Path, options: &mut Options) -> Result<UiConfig> {
 fn after_loading(config: &mut UiConfig, options: &mut Options) {
     // Override config with CLI options.
     options.override_config(config);
+
+    // Keep text drawn outside of the terminal grid in sync with the grid's cell widths.
+    crate::string::set_cell_widths(config.terminal.cell_widths.widths.clone());
 }
 
 /// Load configuration file and log errors.

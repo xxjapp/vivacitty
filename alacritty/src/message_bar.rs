@@ -1,10 +1,9 @@
 use std::collections::VecDeque;
 
-use unicode_width::UnicodeWidthChar;
-
 use alacritty_terminal::grid::Dimensions;
 
 use crate::display::SizeInfo;
+use crate::string::cell_width;
 
 pub const CLOSE_BUTTON_TEXT: &str = "[X]";
 const CLOSE_BUTTON_PADDING: usize = 1;
@@ -78,7 +77,7 @@ impl Message {
             line.push(c);
 
             // Reserve extra column for fullwidth characters.
-            let width = c.width().unwrap_or(0);
+            let width = cell_width(c).unwrap_or(0);
             if width == 2 {
                 line.push(' ');
             }
