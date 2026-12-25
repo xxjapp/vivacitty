@@ -18,6 +18,7 @@ use crate::grid::{Dimensions, Grid, GridIterator, Scroll};
 use crate::index::{self, Boundary, Column, Direction, Line, Point, Side};
 use crate::selection::{Selection, SelectionRange, SelectionType};
 use crate::term::cell::{Cell, Flags, LineLength};
+use crate::term::cell_width::CellWidths;
 use crate::term::color::Colors;
 use crate::vi_mode::{ViModeCursor, ViMotion};
 use crate::vte::ansi::{
@@ -27,6 +28,7 @@ use crate::vte::ansi::{
 };
 
 pub mod cell;
+pub mod cell_width;
 pub mod color;
 pub mod search;
 
@@ -351,6 +353,9 @@ pub struct Config {
 
     /// OSC52 support mode.
     pub osc52: Osc52,
+
+    /// Per-character cell width overrides.
+    pub cell_widths: CellWidths,
 }
 
 impl Default for Config {
@@ -362,6 +367,7 @@ impl Default for Config {
             vi_mode_cursor_style: Default::default(),
             kitty_keyboard: Default::default(),
             osc52: Default::default(),
+            cell_widths: Default::default(),
         }
     }
 }
@@ -1061,7 +1067,7 @@ impl<T: EventListener> Handler for Term<T> {
     #[inline(never)]
     fn input(&mut self, c: char) {
         // Number of cells the char will occupy.
-        let width = match c.width() {
+        let width = match self.config.cell_widths.width(c) {
             Some(width) => width,
             None => return,
         };
@@ -2755,6 +2761,61 @@ mod tests {
         term.input('a');
 
         assert_eq!(term.grid()[cursor].c, '▒');
+    }
+
+    fn cell_widths_term(columns: usize) -> Term<VoidListener> {
+        let mut config = Config::default();
+        config.cell_widths.insert('\u{2460}'..='\u{24ff}', 2);
+        config.cell_widths.insert('汉'..='汉', 1);
+        Term::new(config, &TermSize::new(columns, 3), VoidListener)
+    }
+
+    #[test]
+    fn input_without_cell_widths() {
+        let mut term = Term::new(Config::default(), &TermSize::new(5, 3), VoidListener);
+        term.input('①');
+        term.input('a');
+
+        assert_eq!(term.grid()[Line(0)][Column(0)].c, '①');
+        assert!(!term.grid()[Line(0)][Column(0)].flags.contains(Flags::WIDE_CHAR));
+        assert_eq!(term.grid()[Line(0)][Column(1)].c, 'a');
+    }
+
+    #[test]
+    fn input_widened_by_cell_widths() {
+        let mut term = cell_widths_term(5);
+        term.input('①');
+        term.input('a');
+
+        let line = &term.grid()[Line(0)];
+        assert_eq!(line[Column(0)].c, '①');
+        assert!(line[Column(0)].flags.contains(Flags::WIDE_CHAR));
+        assert!(line[Column(1)].flags.contains(Flags::WIDE_CHAR_SPACER));
+        assert_eq!(line[Column(2)].c, 'a');
+    }
+
+    #[test]
+    fn input_narrowed_by_cell_widths() {
+        let mut term = cell_widths_term(5);
+        term.input('汉');
+        term.input('a');
+
+        let line = &term.grid()[Line(0)];
+        assert_eq!(line[Column(0)].c, '汉');
+        assert!(!line[Column(0)].flags.contains(Flags::WIDE_CHAR));
+        assert_eq!(line[Column(1)].c, 'a');
+    }
+
+    #[test]
+    fn input_widened_char_wraps_at_last_column() {
+        let mut term = cell_widths_term(3);
+        term.input('a');
+        term.input('b');
+        term.input('①');
+
+        assert!(term.grid()[Line(0)][Column(2)].flags.contains(Flags::LEADING_WIDE_CHAR_SPACER));
+        assert_eq!(term.grid()[Line(1)][Column(0)].c, '①');
+        assert!(term.grid()[Line(1)][Column(0)].flags.contains(Flags::WIDE_CHAR));
     }
 
     #[test]
