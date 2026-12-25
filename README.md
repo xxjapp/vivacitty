@@ -1,8 +1,8 @@
 <p align="center">
-    <img width="200" alt="Alacritty Logo" src="https://raw.githubusercontent.com/alacritty/alacritty/master/extra/logo/compat/alacritty-term%2Bscanlines.png">
+    <img width="200" alt="vivacitty Logo" src="extra/logo/vivacitty-term.svg">
 </p>
 
-<h1 align="center">Alacritty - A fast, cross-platform, OpenGL terminal emulator</h1>
+<h1 align="center">vivacitty - a fork of Alacritty</h1>
 
 <p align="center">
   <img alt="Alacritty - A fast, cross-platform, OpenGL terminal emulator"
@@ -22,6 +22,23 @@ tracking its `master` branch. Differences from upstream:
   [`Microsoft.Windows.Console.ConPTY`](https://www.nuget.org/packages/Microsoft.Windows.Console.ConPTY)
   package next to the executable. The ConPTY shipped with Windows rewrites
   cursor movement based on its own character widths.
+
+vivacitty can be installed next to Alacritty. Only the user-visible names and
+the identifiers needed to run both side by side are changed:
+
+| | Alacritty | vivacitty |
+|---|---|---|
+| Executable | `alacritty` | `vivacitty` |
+| Config file (Windows) | `%APPDATA%\alacritty\alacritty.toml` | `%APPDATA%\vivacitty\vivacitty.toml` |
+| Config file (Linux, BSD) | `$XDG_CONFIG_HOME/alacritty/alacritty.toml`, ... | `$XDG_CONFIG_HOME/vivacitty/vivacitty.toml`, ... |
+| Config file (macOS) | `$HOME/.config/alacritty/alacritty.toml`, ... | `$HOME/.config/vivacitty/vivacitty.toml`, ... |
+| Window title and class | `Alacritty` | `vivacitty` |
+| IPC variables | `ALACRITTY_SOCKET`, `ALACRITTY_WINDOW_ID` | `VIVACITTY_SOCKET`, `VIVACITTY_WINDOW_ID` |
+
+vivacitty does not read the Alacritty config; copy it to the vivacitty path to
+reuse it. `TERM=alacritty`, the other `ALACRITTY_*` variables and the manual
+pages keep their upstream names. The icon is a modified version of the
+Alacritty logo, under the same license.
 
 Everything below is upstream's README.
 
