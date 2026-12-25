@@ -640,6 +640,11 @@ Windows: _"powershell"_
 	Only a _width_ of _1_ or _2_ is supported. Entries with an invalid width
 	or range are ignored. Control and zero-width characters keep their width.
 
+	The overrides apply to the terminal grid and to text typed into Alacritty,
+	like the search bar and preedit. Outside of the grid, ASCII characters and
+	_…_ always keep their default width, so that labels like _Search:_ and the
+	close button _[X]_ stay intact.
+
 	Applications running inside the terminal compute character widths on
 	their own. A shell or editor which still treats an overridden character
 	as one cell wide will misplace the cursor on lines containing it.
