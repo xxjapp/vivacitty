@@ -1,8 +1,65 @@
 use std::cmp::Ordering;
 use std::iter::Skip;
 use std::str::Chars;
+#[cfg(not(test))]
+use std::sync::RwLock;
 
+use alacritty_terminal::term::cell_width::CellWidths;
 use unicode_width::UnicodeWidthChar;
+
+/// Cell width overrides for text drawn outside of the terminal grid.
+///
+/// The terminal grid stores the width of each character when it is written, while text like the
+/// search bar, preedit or message bar is laid out and drawn on every frame. Both need to agree on
+/// the width of every character, so this mirrors `terminal.cell_widths` of the loaded config.
+#[cfg(not(test))]
+static CELL_WIDTHS: RwLock<CellWidths> = RwLock::new(CellWidths::new());
+
+// Tests run on separate threads, so a thread local keeps their overrides isolated.
+#[cfg(test)]
+thread_local! {
+    static CELL_WIDTHS: std::cell::RefCell<CellWidths> =
+        const { std::cell::RefCell::new(CellWidths::new()) };
+}
+
+/// Update the cell width overrides used for text drawn outside of the terminal grid.
+pub fn set_cell_widths(widths: CellWidths) {
+    #[cfg(not(test))]
+    {
+        *CELL_WIDTHS.write().unwrap_or_else(|err| err.into_inner()) = widths;
+    }
+    #[cfg(test)]
+    CELL_WIDTHS.with_borrow_mut(|cell_widths| *cell_widths = widths);
+}
+
+/// Number of cells occupied by `c` in text drawn outside of the terminal grid.
+///
+/// Fixed interface text like labels, buttons and the shortener is ASCII or `…` and is drawn
+/// without spacers, so overrides are never applied to these characters outside of the grid.
+pub fn cell_width(c: char) -> Option<usize> {
+    if c.is_ascii() || c == '…' {
+        return c.width();
+    }
+
+    #[cfg(not(test))]
+    {
+        CELL_WIDTHS.read().unwrap_or_else(|err| err.into_inner()).width(c)
+    }
+    #[cfg(test)]
+    CELL_WIDTHS.with_borrow(|cell_widths| cell_widths.width(c))
+}
+
+/// Install the overrides used by the cell width tests on the current thread.
+#[cfg(test)]
+pub fn set_test_cell_widths() {
+    let mut widths = CellWidths::default();
+    widths.insert('①'..='②', 2);
+    widths.insert('汉'..='汉', 1);
+    widths.insert('S'..='S', 2);
+    widths.insert('X'..='X', 2);
+    widths.insert('…'..='…', 2);
+    set_cell_widths(widths);
+}
 
 /// The action performed by [`StrShortener`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -67,7 +124,7 @@ impl<'a> StrShortener<'a> {
         let mut iter = text.chars().rev().enumerate();
 
         while let Some((idx, ch)) = iter.next() {
-            let ch_width = ch.width().unwrap_or(1);
+            let ch_width = cell_width(ch).unwrap_or(1);
             current_len += ch_width;
 
             match current_len.cmp(&max_width) {
@@ -90,8 +147,9 @@ impl<'a> StrShortener<'a> {
             offset = idx + 1;
         }
 
-        // Consume the iterator to count the number of characters in it.
-        let num_chars = iter.last().map_or(offset, |(idx, _)| idx + 1);
+        // Skip everything before the kept suffix. The reverse scan above may have consumed the
+        // character which did not fit, so count the characters of the full text instead.
+        let num_chars = text.chars().count();
         let skip_chars = num_chars - offset;
 
         let text_action = if current_len < max_width || shortener.is_none() {
@@ -132,7 +190,7 @@ impl Iterator for StrShortener<'_> {
             },
             TextAction::Char => {
                 let ch = self.chars.next()?;
-                let ch_width = ch.width().unwrap_or(1);
+                let ch_width = cell_width(ch).unwrap_or(1);
 
                 // Advance width.
                 self.accumulated_len += ch_width;
@@ -310,6 +368,72 @@ mod tests {
         assert_eq!(
             "こ Jん に ち は P",
             &StrShortener::new(s, len, ShortenDirection::Right, None).collect::<String>()
+        );
+    }
+
+    #[test]
+    fn left_shortener_keeps_latest_chars_after_wide_char() {
+        // Upstream bug for any wide character: the char crossing the limit was counted as kept.
+        assert_eq!(
+            StrShortener::new("汉a", 2, ShortenDirection::Left, Some('…')).collect::<String>(),
+            "…a"
+        );
+        assert_eq!(
+            StrShortener::new("字汉a", 3, ShortenDirection::Left, Some('…')).collect::<String>(),
+            "…a"
+        );
+        assert_eq!(
+            StrShortener::new("汉ab", 2, ShortenDirection::Left, None).collect::<String>(),
+            "ab"
+        );
+
+        // The same applies to characters widened by cell width overrides.
+        set_test_cell_widths();
+        assert_eq!(
+            StrShortener::new("①a", 2, ShortenDirection::Left, Some('…')).collect::<String>(),
+            "…a"
+        );
+        assert_eq!(
+            StrShortener::new("x①ab", 3, ShortenDirection::Left, Some('…')).collect::<String>(),
+            "…ab"
+        );
+    }
+
+    #[test]
+    fn fixed_interface_chars_ignore_overrides() {
+        set_test_cell_widths();
+
+        // Labels like "Search: " and the close button "[X]" are drawn without spacers.
+        assert_eq!(cell_width('S'), Some(1));
+        assert_eq!(cell_width('X'), Some(1));
+        assert_eq!(cell_width('…'), Some(1));
+        assert_eq!(cell_width('①'), Some(2));
+    }
+
+    #[test]
+    fn shortener_follows_cell_widths() {
+        set_test_cell_widths();
+
+        // A widened character is followed by a spacer, which the renderer skips.
+        assert_eq!(cell_width('①'), Some(2));
+        for direction in [ShortenDirection::Left, ShortenDirection::Right] {
+            assert_eq!(StrShortener::new("①a", 10, direction, None).collect::<String>(), "① a");
+        }
+
+        // A narrowed character has no spacer, so the following character is drawn.
+        assert_eq!(cell_width('汉'), Some(1));
+        for direction in [ShortenDirection::Left, ShortenDirection::Right] {
+            assert_eq!(StrShortener::new("汉a", 10, direction, None).collect::<String>(), "汉a");
+        }
+
+        // Shortening counts the configured width.
+        assert_eq!(
+            StrShortener::new("①ab", 3, ShortenDirection::Right, Some('.')).collect::<String>(),
+            "① ."
+        );
+        assert_eq!(
+            StrShortener::new("汉ab", 3, ShortenDirection::Right, Some('.')).collect::<String>(),
+            "汉ab"
         );
     }
 }

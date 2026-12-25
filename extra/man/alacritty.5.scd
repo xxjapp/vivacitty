@@ -625,6 +625,38 @@ Windows: _"powershell"_
 
 	Default: _"OnlyCopy"_
 
+*cell_widths* = [{ width = _<integer>_, chars = _"<string>"_, ranges = [_"<string>"_,] },]
+
+	Override the number of cells occupied by specific characters. This is
+	useful for characters like _①②③_, whose Unicode East Asian Width is
+	ambiguous: they occupy one cell by default, while many fonts draw them
+	two cells wide, overlapping the following character.
+
+	Each entry applies _width_ to all characters listed in _chars_ and all
+	code points in _ranges_. A range is written as _"U+XXXX-U+YYYY"_, a
+	single code point as _"U+XXXX"_. When a character appears in multiple
+	entries, the last one takes precedence.
+
+	Only a _width_ of _1_ or _2_ is supported. Entries with an invalid width
+	or range are ignored. Control and zero-width characters keep their width.
+
+	The overrides apply to the terminal grid and to text typed into Alacritty,
+	like the search bar and preedit. Outside of the grid, ASCII characters and
+	_…_ always keep their default width, so that labels like _Search:_ and the
+	close button _[X]_ stay intact.
+
+	Applications running inside the terminal compute character widths on
+	their own. A shell or editor which still treats an overridden character
+	as one cell wide will misplace the cursor on lines containing it.
+
+	Default: _[]_
+
+	Example:
+		*[[terminal.cell_widths]]*++
+width = _2_++
+chars = _"①②③④"_++
+ranges = [_"U+2460-U+24FF"_, _"U+2776-U+2793"_]
+
 # MOUSE
 
 This section documents the *[mouse]* table of the configuration file.

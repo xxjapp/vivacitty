@@ -24,7 +24,6 @@ use winit::raw_window_handle::RawWindowHandle;
 use winit::window::CursorIcon;
 
 use crossfont::{Rasterize, Rasterizer, Size as FontSize};
-use unicode_width::UnicodeWidthChar;
 
 use alacritty_terminal::event::{EventListener, OnResize, WindowSize};
 use alacritty_terminal::grid::Dimensions as TermDimensions;
@@ -55,7 +54,7 @@ use crate::message_bar::{MessageBuffer, MessageType};
 use crate::renderer::rects::{RenderLine, RenderLines, RenderRect};
 use crate::renderer::{self, GlyphCache, Renderer, platform};
 use crate::scheduler::{Scheduler, TimerId, Topic};
-use crate::string::{ShortenDirection, StrShortener};
+use crate::string::{ShortenDirection, StrShortener, cell_width};
 
 pub mod color;
 pub mod content;
@@ -1527,9 +1526,9 @@ impl Preedit {
         let cursor_end_offset = if let Some(byte_offset) = cursor_byte_offset {
             // Convert byte offset into char offset.
             let start_to_end_offset =
-                text[byte_offset.0..].chars().fold(0, |acc, ch| acc + ch.width().unwrap_or(1));
+                text[byte_offset.0..].chars().fold(0, |acc, ch| acc + cell_width(ch).unwrap_or(1));
             let end_to_end_offset =
-                text[byte_offset.1..].chars().fold(0, |acc, ch| acc + ch.width().unwrap_or(1));
+                text[byte_offset.1..].chars().fold(0, |acc, ch| acc + cell_width(ch).unwrap_or(1));
 
             Some((start_to_end_offset, end_to_end_offset))
         } else {

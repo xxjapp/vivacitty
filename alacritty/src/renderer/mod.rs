@@ -10,7 +10,6 @@ use crossfont::Metrics;
 use glutin::context::{ContextApi, GlContext, PossiblyCurrentContext};
 use glutin::display::{GetGlDisplay, GlDisplay};
 use log::{LevelFilter, debug, info};
-use unicode_width::UnicodeWidthChar;
 
 use alacritty_terminal::index::Point;
 use alacritty_terminal::term::cell::Flags;
@@ -18,6 +17,7 @@ use alacritty_terminal::term::cell::Flags;
 use crate::config::debug::RendererPreference;
 use crate::display::SizeInfo;
 use crate::display::color::Rgb;
+use crate::string::cell_width;
 use crate::display::content::RenderableCell;
 use crate::gl;
 use crate::renderer::rects::{RectRenderer, RenderRect};
@@ -201,29 +201,15 @@ impl Renderer {
         size_info: &SizeInfo,
         glyph_cache: &mut GlyphCache,
     ) {
-        let mut wide_char_spacer = false;
-        let cells = string_chars.enumerate().filter_map(|(i, character)| {
-            let flags = if wide_char_spacer {
-                wide_char_spacer = false;
-                return None;
-            } else if character.width() == Some(2) {
-                // The spacer is always following the wide char.
-                wide_char_spacer = true;
-                Flags::WIDE_CHAR
-            } else {
-                Flags::empty()
-            };
-
-            Some(RenderableCell {
-                point: Point::new(point.line, point.column + i),
-                character,
-                extra: None,
-                flags,
-                bg_alpha: 1.0,
-                fg,
-                bg,
-                underline: fg,
-            })
+        let cells = string_cells(string_chars).map(|(i, character, flags)| RenderableCell {
+            point: Point::new(point.line, point.column + i),
+            character,
+            extra: None,
+            flags,
+            bg_alpha: 1.0,
+            fg,
+            bg,
+            underline: fg,
         });
 
         self.draw_cells(size_info, glyph_cache, cells);
@@ -397,4 +383,74 @@ extern "system" fn gl_debug_log(
 ) {
     let msg = unsafe { CStr::from_ptr(msg).to_string_lossy() };
     debug!("[gl_render] {msg}");
+}
+
+/// Column offsets and flags of the characters drawn by [`Renderer::draw_string`].
+///
+/// Every wide character must be followed by a spacer, which takes up its second cell and is not
+/// drawn.
+fn string_cells(chars: impl Iterator<Item = char>) -> impl Iterator<Item = (usize, char, Flags)> {
+    let mut wide_char_spacer = false;
+    chars.enumerate().filter_map(move |(i, character)| {
+        let flags = if wide_char_spacer {
+            wide_char_spacer = false;
+            return None;
+        } else if cell_width(character) == Some(2) {
+            // The spacer is always following the wide char.
+            wide_char_spacer = true;
+            Flags::WIDE_CHAR
+        } else {
+            Flags::empty()
+        };
+
+        Some((i, character, flags))
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    use crate::string::{ShortenDirection, StrShortener, set_test_cell_widths};
+
+    fn visible(text: &str) -> Vec<(usize, char)> {
+        string_cells(text.chars()).map(|(i, c, _)| (i, c)).filter(|(_, c)| *c != ' ').collect()
+    }
+
+    #[test]
+    fn widened_and_narrowed_chars_in_search_bar() {
+        set_test_cell_widths();
+
+        let bar: String = "Search: "
+            .chars()
+            .chain(StrShortener::new("①a汉b", 20, ShortenDirection::Left, Some('…')))
+            .collect();
+
+        let expected = [(0, 'S'), (1, 'e'), (2, 'a'), (3, 'r'), (4, 'c'), (5, 'h'), (6, ':')];
+        let mut expected = expected.to_vec();
+        expected.extend([(8, '①'), (10, 'a'), (11, '汉'), (12, 'b')]);
+        assert_eq!(visible(&bar), expected);
+    }
+
+    #[test]
+    fn search_bar_keeps_latest_input_when_shortened() {
+        set_test_cell_widths();
+
+        // Only one column too short, with a widened first character.
+        let bar: String = "Search: "
+            .chars()
+            .chain(StrShortener::new("①a", 2, ShortenDirection::Left, Some('…')))
+            .collect();
+
+        assert_eq!(bar.chars().count(), 10);
+        assert_eq!(visible(&bar)[7..], [(8, '…'), (9, 'a')]);
+    }
+
+    #[test]
+    fn fixed_text_is_not_skipped() {
+        set_test_cell_widths();
+
+        assert_eq!(visible("[X]"), vec![(0, '['), (1, 'X'), (2, ']')]);
+        assert_eq!(visible("…ab"), vec![(0, '…'), (1, 'a'), (2, 'b')]);
+    }
 }
