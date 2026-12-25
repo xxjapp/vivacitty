@@ -10,6 +10,12 @@ const CLOSE_BUTTON_PADDING: usize = 1;
 const MIN_FREE_LINES: usize = 3;
 const TRUNCATED_MESSAGE: &str = "[MESSAGE TRUNCATED]";
 
+/// Placeholder for the second cell of a wide character while laying out the message.
+///
+/// Unlike a space it is never used as a word boundary, which keeps a wide character and its spacer
+/// on the same line. It is replaced by a space once the layout is done.
+const WIDE_CHAR_SPACER: char = '\0';
+
 /// Message for display in the MessageBuffer.
 #[derive(Debug, Eq, PartialEq, Clone)]
 pub struct Message {
@@ -47,13 +53,16 @@ impl Message {
         let mut line = String::new();
         let mut line_len = 0;
         for c in self.text.trim().chars() {
-            if c == '\n'
-                || line_len == num_cols
-                // Keep space in first line for button.
-                || (lines.is_empty()
-                    && num_cols >= button_len
-                    && line_len == num_cols.saturating_sub(button_len + CLOSE_BUTTON_PADDING))
-            {
+            let width = cell_width(c).unwrap_or(0);
+
+            // Keep space in first line for button.
+            let max_len = if lines.is_empty() && num_cols >= button_len {
+                num_cols.saturating_sub(button_len + CLOSE_BUTTON_PADDING)
+            } else {
+                num_cols
+            };
+
+            if c == '\n' || (width > 0 && line_len + width > max_len) {
                 let is_whitespace = c.is_whitespace();
 
                 // Attempt to wrap on word boundaries.
@@ -77,9 +86,8 @@ impl Message {
             line.push(c);
 
             // Reserve extra column for fullwidth characters.
-            let width = cell_width(c).unwrap_or(0);
             if width == 2 {
-                line.push(' ');
+                line.push(WIDE_CHAR_SPACER);
             }
 
             line_len += width
@@ -99,9 +107,13 @@ impl Message {
         // Append close button to first line.
         if button_len <= num_cols {
             if let Some(line) = lines.get_mut(0) {
-                line.truncate(num_cols - button_len);
+                Self::truncate_columns(line, num_cols - button_len);
                 line.push_str(CLOSE_BUTTON_TEXT);
             }
+        }
+
+        for line in &mut lines {
+            *line = line.replace(WIDE_CHAR_SPACER, " ");
         }
 
         lines
@@ -127,6 +139,20 @@ impl Message {
 
     /// Right-pad text to fit a specific number of columns.
     #[inline]
+    /// Truncate a laid out line to `columns` cells.
+    ///
+    /// Lines contain one character per cell, with wide characters followed by a spacer. A wide
+    /// character whose spacer would be cut off is replaced by a space.
+    fn truncate_columns(line: &mut String, columns: usize) {
+        if let Some((index, c)) = line.char_indices().nth(columns) {
+            line.truncate(index);
+            if c == WIDE_CHAR_SPACER {
+                line.pop();
+                line.push(' ');
+            }
+        }
+    }
+
     fn pad_text(mut text: String, num_cols: usize) -> String {
         let padding_len = num_cols.saturating_sub(text.chars().count());
         text.extend(vec![' '; padding_len]);
@@ -341,6 +367,63 @@ mod tests {
         message_buffer.pop();
 
         assert_eq!(message_buffer.message(), Some(&two));
+    }
+
+    /// Check that every laid out line fills exactly `cols` cells and keeps the button aligned.
+    fn assert_layout(lines: &[String], cols: usize, text: &str) {
+        let mut drawn = String::new();
+        for (i, line) in lines.iter().enumerate() {
+            let mut width = 0;
+            let mut spacer = false;
+            for c in line.chars() {
+                if std::mem::take(&mut spacer) {
+                    assert_eq!(c, ' ', "missing spacer in {line:?}");
+                    continue;
+                }
+                let w = crate::string::cell_width(c).unwrap_or(0);
+                spacer = w == 2;
+                width += w;
+                drawn.push(c);
+            }
+            assert_eq!(width, cols, "line {i} of {cols} columns: {line:?}");
+            if i == 0 {
+                assert!(line.ends_with(CLOSE_BUTTON_TEXT), "{line:?}");
+            }
+        }
+
+        // No characters may be lost, apart from whitespace used for wrapping.
+        let drawn: String = drawn.replace(CLOSE_BUTTON_TEXT, "").split_whitespace().collect();
+        let text: String = text.split_whitespace().collect();
+        assert_eq!(drawn, text);
+    }
+
+    #[test]
+    fn wide_chars_never_split_or_overflow() {
+        crate::string::set_test_cell_widths();
+
+        // Invalid range quoted in a config error, after ①② were made two cells wide.
+        let text = "Config error: cell_widths: invalid range \"①②\", expected \"U+XXXX\" or \
+                    \"U+XXXX-U+YYYY\"; ignoring entry";
+        for cols in 10..80 {
+            let size = SizeInfo::new(cols as f32, 100., 1., 1., 0., 0., false);
+            let mut message_buffer = MessageBuffer::default();
+            message_buffer.push(Message::new(text.into(), MessageType::Error));
+            let lines = message_buffer.message().unwrap().text(&size);
+            assert_layout(&lines, cols, text);
+        }
+    }
+
+    #[test]
+    fn cjk_never_split_or_overflow() {
+        // Pre-existing upstream behavior with CJK, without any cell width overrides.
+        let text = "Config error: font family \"汉字汉字\" not found";
+        for cols in 10..60 {
+            let size = SizeInfo::new(cols as f32, 100., 1., 1., 0., 0., false);
+            let mut message_buffer = MessageBuffer::default();
+            message_buffer.push(Message::new(text.into(), MessageType::Error));
+            let lines = message_buffer.message().unwrap().text(&size);
+            assert_layout(&lines, cols, text);
+        }
     }
 
     #[test]
