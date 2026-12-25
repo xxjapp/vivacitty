@@ -1,25 +1,64 @@
 use std::cmp::Ordering;
 use std::iter::Skip;
 use std::str::Chars;
+#[cfg(not(test))]
 use std::sync::RwLock;
 
 use alacritty_terminal::term::cell_width::CellWidths;
+use unicode_width::UnicodeWidthChar;
 
 /// Cell width overrides for text drawn outside of the terminal grid.
 ///
 /// The terminal grid stores the width of each character when it is written, while text like the
 /// search bar, preedit or message bar is laid out and drawn on every frame. Both need to agree on
 /// the width of every character, so this mirrors `terminal.cell_widths` of the loaded config.
+#[cfg(not(test))]
 static CELL_WIDTHS: RwLock<CellWidths> = RwLock::new(CellWidths::new());
+
+// Tests run on separate threads, so a thread local keeps their overrides isolated.
+#[cfg(test)]
+thread_local! {
+    static CELL_WIDTHS: std::cell::RefCell<CellWidths> =
+        const { std::cell::RefCell::new(CellWidths::new()) };
+}
 
 /// Update the cell width overrides used for text drawn outside of the terminal grid.
 pub fn set_cell_widths(widths: CellWidths) {
-    *CELL_WIDTHS.write().unwrap_or_else(|err| err.into_inner()) = widths;
+    #[cfg(not(test))]
+    {
+        *CELL_WIDTHS.write().unwrap_or_else(|err| err.into_inner()) = widths;
+    }
+    #[cfg(test)]
+    CELL_WIDTHS.with_borrow_mut(|cell_widths| *cell_widths = widths);
 }
 
 /// Number of cells occupied by `c` in text drawn outside of the terminal grid.
+///
+/// Fixed interface text like labels, buttons and the shortener is ASCII or `…` and is drawn
+/// without spacers, so overrides are never applied to these characters outside of the grid.
 pub fn cell_width(c: char) -> Option<usize> {
-    CELL_WIDTHS.read().unwrap_or_else(|err| err.into_inner()).width(c)
+    if c.is_ascii() || c == '…' {
+        return c.width();
+    }
+
+    #[cfg(not(test))]
+    {
+        CELL_WIDTHS.read().unwrap_or_else(|err| err.into_inner()).width(c)
+    }
+    #[cfg(test)]
+    CELL_WIDTHS.with_borrow(|cell_widths| cell_widths.width(c))
+}
+
+/// Install the overrides used by the cell width tests on the current thread.
+#[cfg(test)]
+pub fn set_test_cell_widths() {
+    let mut widths = CellWidths::default();
+    widths.insert('①'..='②', 2);
+    widths.insert('汉'..='汉', 1);
+    widths.insert('S'..='S', 2);
+    widths.insert('X'..='X', 2);
+    widths.insert('…'..='…', 2);
+    set_cell_widths(widths);
 }
 
 /// The action performed by [`StrShortener`].
@@ -331,14 +370,15 @@ mod tests {
         );
     }
 
-    /// Install the overrides used by the cell width tests.
-    ///
-    /// The table is global, so tests only use characters no other test depends on.
-    fn set_test_cell_widths() {
-        let mut widths = CellWidths::default();
-        widths.insert('①'..='①', 2);
-        widths.insert('汉'..='汉', 1);
-        set_cell_widths(widths);
+    #[test]
+    fn fixed_interface_chars_ignore_overrides() {
+        set_test_cell_widths();
+
+        // Labels like "Search: " and the close button "[X]" are drawn without spacers.
+        assert_eq!(cell_width('S'), Some(1));
+        assert_eq!(cell_width('X'), Some(1));
+        assert_eq!(cell_width('…'), Some(1));
+        assert_eq!(cell_width('①'), Some(2));
     }
 
     #[test]
