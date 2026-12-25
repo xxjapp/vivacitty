@@ -433,6 +433,20 @@ mod tests {
     }
 
     #[test]
+    fn search_bar_keeps_latest_input_when_shortened() {
+        set_test_cell_widths();
+
+        // Only one column too short, with a widened first character.
+        let bar: String = "Search: "
+            .chars()
+            .chain(StrShortener::new("①a", 2, ShortenDirection::Left, Some('…')))
+            .collect();
+
+        assert_eq!(bar.chars().count(), 10);
+        assert_eq!(visible(&bar)[7..], [(8, '…'), (9, 'a')]);
+    }
+
+    #[test]
     fn fixed_text_is_not_skipped() {
         set_test_cell_widths();
 

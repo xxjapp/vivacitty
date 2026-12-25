@@ -147,8 +147,9 @@ impl<'a> StrShortener<'a> {
             offset = idx + 1;
         }
 
-        // Consume the iterator to count the number of characters in it.
-        let num_chars = iter.last().map_or(offset, |(idx, _)| idx + 1);
+        // Skip everything before the kept suffix. The reverse scan above may have consumed the
+        // character which did not fit, so count the characters of the full text instead.
+        let num_chars = text.chars().count();
         let skip_chars = num_chars - offset;
 
         let text_action = if current_len < max_width || shortener.is_none() {
@@ -367,6 +368,34 @@ mod tests {
         assert_eq!(
             "こ Jん に ち は P",
             &StrShortener::new(s, len, ShortenDirection::Right, None).collect::<String>()
+        );
+    }
+
+    #[test]
+    fn left_shortener_keeps_latest_chars_after_wide_char() {
+        // Upstream bug for any wide character: the char crossing the limit was counted as kept.
+        assert_eq!(
+            StrShortener::new("汉a", 2, ShortenDirection::Left, Some('…')).collect::<String>(),
+            "…a"
+        );
+        assert_eq!(
+            StrShortener::new("字汉a", 3, ShortenDirection::Left, Some('…')).collect::<String>(),
+            "…a"
+        );
+        assert_eq!(
+            StrShortener::new("汉ab", 2, ShortenDirection::Left, None).collect::<String>(),
+            "ab"
+        );
+
+        // The same applies to characters widened by cell width overrides.
+        set_test_cell_widths();
+        assert_eq!(
+            StrShortener::new("①a", 2, ShortenDirection::Left, Some('…')).collect::<String>(),
+            "…a"
+        );
+        assert_eq!(
+            StrShortener::new("x①ab", 3, ShortenDirection::Left, Some('…')).collect::<String>(),
+            "…ab"
         );
     }
 
