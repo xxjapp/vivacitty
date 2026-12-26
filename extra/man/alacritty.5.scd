@@ -649,6 +649,18 @@ Windows: _"powershell"_
 	their own. A shell or editor which still treats an overridden character
 	as one cell wide will misplace the cursor on lines containing it.
 
+	Programs that use the C library's _wcwidth_, like shells, _ls_ and
+	_tmux_, follow the locale and can be matched by a locale with the same
+	widths. Programs with their own width tables, including most full-screen
+	applications written in Node.js, Rust or Go, do not follow the locale.
+	When such a program counts an overridden character as one cell while
+	the terminal uses two, tables drawn by it lose alignment, and partial
+	redraws may erase the character.
+
+	To use a font whose glyphs for these characters fit in one cell instead,
+	remove the corresponding two-cell overrides as well, since the number of
+	cells does not depend on the font.
+
 	Default: _[]_
 
 	Example:
